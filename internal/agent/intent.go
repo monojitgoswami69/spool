@@ -668,7 +668,7 @@ func formatOnboard(out *OnboardResult) string {
 	if out.NoRun {
 		b.WriteString("\nGeneration complete (containers were not started).\n")
 	}
-	if len(out.URLs) > 0 {
+	if len(out.URLs) > 0 && !out.NoRun {
 		b.WriteString("\n**Live endpoints**\n")
 		for _, u := range out.URLs {
 			fmt.Fprintf(&b, "- %s\n", u)
