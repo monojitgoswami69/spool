@@ -291,14 +291,24 @@ func SafeRemoveAll(target string, allowedRoots ...string) error {
 	if len(allowedRoots) == 0 {
 		return fmt.Errorf("%w: no allowed roots supplied", ErrEscape)
 	}
+	resolvedTarget, err := resolveExisting(abs)
+	if err != nil {
+		resolvedTarget = abs
+	}
 	allowed := false
 	for _, root := range allowedRoots {
 		if strings.TrimSpace(root) == "" {
 			continue
 		}
-		// The target itself may equal a root only when it is a project clone
-		// directory, never a global root like ~/.spool. We require strict
-		// containment to stay conservative.
+		// Require strict containment so a global root like ~/.spool itself can
+		// never be deleted by passing it as both target and allowed root.
+		resolvedRoot, rerr := resolveExisting(root)
+		if rerr != nil {
+			resolvedRoot, _ = filepath.Abs(root)
+		}
+		if resolvedTarget == resolvedRoot {
+			continue
+		}
 		ok, err := IsSubPath(root, abs)
 		if err != nil {
 			continue

@@ -135,6 +135,13 @@ func TestSafeRemoveAll(t *testing.T) {
 	if _, err := os.Stat(outside); err != nil {
 		t.Fatal("outside dir should still exist")
 	}
+
+	if err := SafeRemoveAll(root, root); err == nil {
+		t.Fatal("expected refusal when target equals allowed root")
+	}
+	if _, err := os.Stat(root); err != nil {
+		t.Fatal("root dir should still exist")
+	}
 }
 
 func TestSafeRemoveAllRefusesDangerousPaths(t *testing.T) {

@@ -80,9 +80,11 @@ func (b *localWebBackend) Send(ctx context.Context, req web.ChatRequest, emit fu
 	var lock *domain.Lock
 	var err error
 	if req.Project != "" {
-		mgr, lock, err = resolveProject(req.Project)
-		if err != nil {
-			return nil, err
+		// A stale binding (project deleted elsewhere, state wiped) must never
+		// brick the chat: fall through project-less so onboarding, greetings,
+		// and per-turn named projects still work.
+		if m, l, rerr := resolveProject(req.Project); rerr == nil {
+			mgr, lock = m, l
 		}
 	} else {
 		// Explicit no-project chat: the agent runs project-less. Onboarding,

@@ -398,7 +398,12 @@ async function newChat() {
 async function loadChat(id) {
   const chat = await api(`/api/chats/${id}`);
   state.chat = chat;
-  state.project = resolveProjectValue(chat.project_id || chat.project || '');
+  // A chat may carry a binding to a project that no longer exists; drop it
+  // instead of poisoning every turn with an unresolvable project.
+  const bound = chat.project_id || chat.project || '';
+  state.project = bound && state.projects.some((p) => p.id === bound || p.name === bound)
+    ? resolveProjectValue(bound)
+    : '';
   els.projectSelect.value = state.project;
   els.chatTitle.textContent = chat.title || 'New chat';
   updateProjectUI();
@@ -449,7 +454,7 @@ function renderMessage(msg) {
   } else if (msg.streaming) {
     const status = document.createElement('div');
     status.className = 'stream-status';
-    status.innerHTML = `<span class="dot"></span>${streamPhrase(msg)}`;
+    status.innerHTML = `<span class="dot"></span>${escapeHTML(streamPhrase(msg))}`;
     body.appendChild(status);
   }
   article.appendChild(body);

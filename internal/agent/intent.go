@@ -111,7 +111,8 @@ func ParseIntent(text string, ictx IntentContext) Intent {
 		it.Kind, it.Confidence = IntentStatus, 0.95
 	case containsAny(lower, "help", "what can you do", "what do you do", "commands", "how do i use"):
 		it.Kind, it.Confidence = IntentHelp, 0.95
-	case containsAny(lower, "onboard", "set up repo", "setup repo", "init repo", "bootstrap", "bring in repo", "add repo", "onboard repo"):
+	case containsAny(lower, "onboard", "set up repo", "setup repo", "init repo", "bootstrap", "bring in repo", "add repo", "onboard repo") ||
+		((strings.Contains(lower, "initialize") || strings.Contains(lower, "initialise")) && (containsAny(lower, "repo", "repository") || strings.Contains(lower, "http"))):
 		it.Kind, it.Confidence = IntentOnboard, 0.92
 		it.Target = extractTarget(raw)
 		it.NoRun = containsAny(lower, "no-run", "no run", "generate only", "don't run", "dont run", "without running")

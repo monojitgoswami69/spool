@@ -120,24 +120,35 @@ func (c *Compose) BuildProgress(ctx context.Context, service string, onLine func
 	}
 	cmd, _ := c.command(ctx, args...)
 	var buf bytes.Buffer
+	var pw *io.PipeWriter
+	var done chan struct{}
 	if onLine == nil {
 		cmd.Stdout = &buf
 		cmd.Stderr = &buf
 	} else {
-		pr, pw := io.Pipe()
-		cmd.Stdout = io.MultiWriter(&buf, pw)
-		cmd.Stderr = io.MultiWriter(&buf, pw)
+		var pr *io.PipeReader
+		pr, pw = io.Pipe()
+		// Share a single MultiWriter so os/exec serializes stdout and stderr
+		// writes to the non-thread-safe bytes.Buffer.
+		mw := io.MultiWriter(&buf, pw)
+		cmd.Stdout = mw
+		cmd.Stderr = mw
+		done = make(chan struct{})
 		go func() {
+			defer close(done)
+			defer pr.Close()
 			sc := bufio.NewScanner(pr)
 			sc.Buffer(make([]byte, 0, 64*1024), 1024*1024)
 			for sc.Scan() {
 				onLine(sc.Text())
 			}
-			pr.Close()
 		}()
-		defer pw.Close()
 	}
 	err := cmd.Run()
+	if pw != nil {
+		_ = pw.Close()
+		<-done
+	}
 	out := buf.String()
 	if err != nil {
 		return out, domain.E(domain.KindDocker, "docker.Build", fmt.Sprintf("Build failed: %s", TailLines(out, 20)), err)
